@@ -6,7 +6,6 @@ import com.kobeinyourpocket.backend.application.tourism.command.RegisterSpotServ
 import com.kobeinyourpocket.backend.application.tourism.command.UpdateSpotService
 import com.kobeinyourpocket.backend.application.tourism.query.GetSpotService
 import com.kobeinyourpocket.backend.application.tourism.query.ListSpotsService
-import com.kobeinyourpocket.backend.application.tourism.query.SpotDetailView
 import com.kobeinyourpocket.backend.application.tourism.query.SpotView
 import com.kobeinyourpocket.backend.domain.common.localization.Language
 import com.kobeinyourpocket.backend.domain.tourism.spot.model.Spot
@@ -234,7 +233,7 @@ class SpotControllerTest {
     @Test
     fun `GET id で該当スポットを取得できる`() {
         given(getSpotService.getSpot(SpotId.of("kobe-port-tower"), Language.JA))
-            .willReturn(SpotDetailView(spot = portTower, viewCount = 12))
+            .willReturn(portTower)
 
         mockMvc
             .perform(get("/api/v1/tourism/spots/kobe-port-tower?lang=ja"))

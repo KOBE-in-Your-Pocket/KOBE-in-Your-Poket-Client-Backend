@@ -20,7 +20,10 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** 閲覧数の集計（#239 / #241）。スポット別の合計・多い順・削除済みスポットの除外・スポット名の解決を実 DB で確かめる。 */
+/**
+ * 閲覧数の集計（#239 / #241）。スポット別の合計・多い順・削除済みスポットの除外・スポット名の解決を実 DB で確かめる。
+ * スポット一覧・詳細に載せる閲覧数は [SpotQueryJpaTest] で確かめる（#263）。
+ */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
@@ -71,23 +74,6 @@ class SpotViewCountQueryJpaTest {
             spotViewJpa.save(SpotViewEntity.fromDomain(SpotView.create(spotId = SpotId.of(spotId), viewedAt = viewedAt)))
         }
         spotViewJpa.flush()
-    }
-
-    @Test
-    fun `スポットの閲覧数を返す`() {
-        saveSpot("kobe-harborland")
-        saveSpot("kitano-ijinkan")
-        saveViews("kobe-harborland", 3)
-        saveViews("kitano-ijinkan", 1)
-
-        assertEquals(3, query.countBySpotId(SpotId.of("kobe-harborland")))
-    }
-
-    @Test
-    fun `閲覧が無いスポットは 0 を返す`() {
-        saveSpot("kobe-harborland")
-
-        assertEquals(0, query.countBySpotId(SpotId.of("kobe-harborland")))
     }
 
     @Test

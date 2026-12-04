@@ -1,10 +1,9 @@
 package com.kobeinyourpocket.backend.infrastructure.rest.tourism
 
-import com.kobeinyourpocket.backend.application.tourism.query.SpotViewCountQuery
-import com.kobeinyourpocket.backend.domain.tourism.spot.vo.SpotId
 import com.kobeinyourpocket.backend.domain.user.vo.Role
 import com.kobeinyourpocket.backend.infrastructure.persistence.tourism.SpotEntity
 import com.kobeinyourpocket.backend.infrastructure.persistence.tourism.SpotJpaRepository
+import com.kobeinyourpocket.backend.infrastructure.persistence.tourism.SpotViewJpaRepository
 import com.kobeinyourpocket.backend.infrastructure.ratelimit.ClientIps.fromIp
 import com.kobeinyourpocket.backend.infrastructure.ratelimit.ClientIps.uniqueClientIp
 import com.kobeinyourpocket.backend.infrastructure.security.withRole
@@ -47,7 +46,7 @@ class SpotViewApiIntegrationTest {
     private lateinit var spotJpa: SpotJpaRepository
 
     @Autowired
-    private lateinit var countQuery: SpotViewCountQuery
+    private lateinit var spotViewJpa: SpotViewJpaRepository
 
     private fun saveSpot(id: String = SPOT_ID) {
         spotJpa.saveAndFlush(
@@ -55,7 +54,8 @@ class SpotViewApiIntegrationTest {
         )
     }
 
-    private fun viewCount(id: String = SPOT_ID): Long = countQuery.countBySpotId(SpotId.of(id))
+    /** 記録された閲覧の行数。テストのスポットは翻訳を持たないため、一覧・詳細の API ではなく `spot_views` を直接数える。 */
+    private fun viewCount(id: String = SPOT_ID): Int = spotViewJpa.findAll().count { it.spotId == id }
 
     /** このテストの利用者 IP。テストごとに別にし、ほかのテストの閲覧とまとめられないようにする。 */
     private val ip = uniqueClientIp()

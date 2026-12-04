@@ -3,7 +3,6 @@ package com.kobeinyourpocket.backend.infrastructure.query.tourism
 import com.kobeinyourpocket.backend.application.tourism.query.SpotViewCount
 import com.kobeinyourpocket.backend.application.tourism.query.SpotViewCountQuery
 import com.kobeinyourpocket.backend.domain.common.localization.Language
-import com.kobeinyourpocket.backend.domain.tourism.spot.vo.SpotId
 import jakarta.persistence.EntityManager
 import org.springframework.stereotype.Repository
 
@@ -12,14 +11,6 @@ import org.springframework.stereotype.Repository
 class SpotViewCountQueryJpa(
     private val entityManager: EntityManager,
 ) : SpotViewCountQuery {
-    override fun countBySpotId(spotId: SpotId): Long =
-        toLong(
-            entityManager
-                .createNativeQuery(COUNT_BY_SPOT_ID)
-                .setParameter("spotId", spotId.value)
-                .singleResult,
-        )
-
     override fun countAllBySpot(language: Language): List<SpotViewCount> {
         @Suppress("UNCHECKED_CAST")
         val rows =
@@ -49,13 +40,6 @@ class SpotViewCountQueryJpa(
     }
 
     private companion object {
-        val COUNT_BY_SPOT_ID =
-            """
-            SELECT COUNT(*)
-            FROM spot_views v
-            WHERE v.spot_id = :spotId
-            """.trimIndent()
-
         /**
          * `spot` と `INNER JOIN` するのは、削除済みのスポットを一覧に出さないため。
          * 本番では外部キー（V26 の `ON DELETE CASCADE`）で閲覧も消えるが、

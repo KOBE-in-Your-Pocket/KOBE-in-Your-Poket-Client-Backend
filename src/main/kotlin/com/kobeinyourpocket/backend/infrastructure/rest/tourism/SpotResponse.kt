@@ -1,7 +1,6 @@
 package com.kobeinyourpocket.backend.infrastructure.rest.tourism
 
 import com.fasterxml.jackson.annotation.JsonInclude
-import com.kobeinyourpocket.backend.application.tourism.query.SpotDetailView
 import com.kobeinyourpocket.backend.application.tourism.query.SpotView
 import com.kobeinyourpocket.backend.domain.common.localization.Language
 import com.kobeinyourpocket.backend.domain.tourism.spot.model.SpotWithLocalizations
@@ -44,6 +43,7 @@ data class SpotResponse(
     )
 
     companion object {
+        /** 一覧・詳細用。閲覧数も載せる（#256 / #263）。 */
         fun from(view: SpotView): SpotResponse =
             SpotResponse(
                 id = view.id,
@@ -58,9 +58,6 @@ data class SpotResponse(
                 rating = view.rating?.let { RatingResponse(value = it) },
                 viewCount = view.viewCount,
             )
-
-        /** 詳細用。[from] に閲覧数を添える（#256）。 */
-        fun fromDetail(detail: SpotDetailView): SpotResponse = from(detail.spot).copy(viewCount = detail.viewCount)
 
         /** POST 201 用。要求言語未指定時は en（[Language.DEFAULT]）で解決した Spot 形を返す。 */
         fun fromRegistered(

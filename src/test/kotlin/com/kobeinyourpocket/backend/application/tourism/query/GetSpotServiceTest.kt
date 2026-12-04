@@ -24,31 +24,29 @@ class GetSpotServiceTest {
             imageUrl = "https://example.com/x.webp",
             rating = 4.5,
             address = "神戸市中央区波止場町5-5",
-            viewCount = 0,
+            viewCount = 7,
         )
 
     private val spotQuery = mockk<SpotQuery>()
-    private val spotViewCountQuery = mockk<SpotViewCountQuery>()
-    private val service = GetSpotService(spotQuery, spotViewCountQuery)
+    private val service = GetSpotService(spotQuery)
 
     @Test
-    fun `該当 id があれば SpotQuery port が解決した SpotView と閲覧数を返す`() {
+    fun `該当 id があれば SpotQuery port が解決した SpotView を閲覧数ごと返す`() {
         every { spotQuery.findByIdResolved(SpotId.of("kobe-port-tower"), Language.JA) } returns jaView
-        every { spotViewCountQuery.countBySpotId(SpotId.of("kobe-port-tower")) } returns 7
 
         val result = service.getSpot(SpotId.of("kobe-port-tower"), Language.JA)
 
-        assertEquals(SpotDetailView(spot = jaView, viewCount = 7), result)
+        assertEquals(jaView, result)
+        assertEquals(7, result.viewCount)
         verify(exactly = 1) { spotQuery.findByIdResolved(SpotId.of("kobe-port-tower"), Language.JA) }
     }
 
     @Test
-    fun `該当 id が無ければ SpotNotFoundException を投げ、閲覧数は数えない`() {
+    fun `該当 id が無ければ SpotNotFoundException を投げる`() {
         every { spotQuery.findByIdResolved(SpotId.of("unknown"), Language.JA) } returns null
 
         assertFailsWith<SpotNotFoundException> {
             service.getSpot(SpotId.of("unknown"), Language.JA)
         }
-        verify(exactly = 0) { spotViewCountQuery.countBySpotId(any()) }
     }
 }

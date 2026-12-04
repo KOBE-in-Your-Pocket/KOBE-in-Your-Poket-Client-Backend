@@ -8,18 +8,14 @@ import org.springframework.stereotype.Service
 /**
  * 詳細取得ユースケース（read）。存在しなければ [SpotNotFoundException]。
  *
- * 閲覧数（#256）も一緒に返す。スポットが無ければ閲覧数は数えずに 404 にする。
+ * 閲覧数（#256）は一覧と同じクエリで [SpotView.viewCount] に載ってくる（#263）。一覧と詳細で同じ値になる。
  */
 @Service
 class GetSpotService(
     private val spotQuery: SpotQuery,
-    private val spotViewCountQuery: SpotViewCountQuery,
 ) {
     fun getSpot(
         id: SpotId,
         language: Language,
-    ): SpotDetailView {
-        val spot = spotQuery.findByIdResolved(id, language) ?: throw SpotNotFoundException(id)
-        return SpotDetailView(spot = spot, viewCount = spotViewCountQuery.countBySpotId(id))
-    }
+    ): SpotView = spotQuery.findByIdResolved(id, language) ?: throw SpotNotFoundException(id)
 }

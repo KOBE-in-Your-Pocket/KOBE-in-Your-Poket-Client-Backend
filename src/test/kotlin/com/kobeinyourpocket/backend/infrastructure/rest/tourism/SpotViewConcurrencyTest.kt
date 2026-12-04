@@ -1,7 +1,5 @@
 package com.kobeinyourpocket.backend.infrastructure.rest.tourism
 
-import com.kobeinyourpocket.backend.application.tourism.query.SpotViewCountQuery
-import com.kobeinyourpocket.backend.domain.tourism.spot.vo.SpotId
 import com.kobeinyourpocket.backend.infrastructure.persistence.tourism.SpotEntity
 import com.kobeinyourpocket.backend.infrastructure.persistence.tourism.SpotJpaRepository
 import com.kobeinyourpocket.backend.infrastructure.persistence.tourism.SpotViewJpaRepository
@@ -40,9 +38,6 @@ class SpotViewConcurrencyTest {
     @Autowired
     private lateinit var spotViewJpa: SpotViewJpaRepository
 
-    @Autowired
-    private lateinit var countQuery: SpotViewCountQuery
-
     @AfterTest
     fun cleanUp() {
         spotViewJpa.deleteAll()
@@ -78,7 +73,7 @@ class SpotViewConcurrencyTest {
         val results = recordConcurrently(List(REQUESTS) { uniqueClientIp() })
 
         assertEquals(List(REQUESTS) { 204 }, results)
-        assertEquals(REQUESTS.toLong(), countQuery.countBySpotId(SpotId.of(SPOT_ID)))
+        assertEquals(REQUESTS.toLong(), spotViewJpa.count())
     }
 
     @Test
@@ -88,7 +83,7 @@ class SpotViewConcurrencyTest {
         val results = recordConcurrently(List(REQUESTS) { ip })
 
         assertEquals(List(REQUESTS) { 204 }, results)
-        assertEquals(1, countQuery.countBySpotId(SpotId.of(SPOT_ID)))
+        assertEquals(1, spotViewJpa.count())
     }
 
     private companion object {
