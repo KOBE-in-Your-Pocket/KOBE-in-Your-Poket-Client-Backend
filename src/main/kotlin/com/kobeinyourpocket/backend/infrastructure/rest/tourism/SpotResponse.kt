@@ -9,8 +9,8 @@ import com.kobeinyourpocket.backend.domain.tourism.spot.model.SpotWithLocalizati
 /**
  * `GET /api/v1/tourism/spots` および `POST /api/v1/tourism/spots` のレスポンス（モックの `Spot` 形 / §8）。
  *
- * [viewCount] は詳細（`GET /api/v1/tourism/spots/{id}`）だけで返す（#256）。一覧・登録・更新では null で、
- * [JsonInclude.Include.NON_NULL] によりキーごと出ない。
+ * [viewCount] は一覧・詳細（`GET /api/v1/tourism/spots` / `{id}`）で返す（#256 / #263）。登録・更新では null で、
+ * [JsonInclude.Include.NON_NULL] によりキーごと出ない（domain 集約から作るため閲覧数を持たない）。
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class SpotResponse(
@@ -56,6 +56,7 @@ data class SpotResponse(
                 category = CategoryResponse(label = view.categoryLabel),
                 media = MediaResponse(imageUrl = view.imageUrl),
                 rating = view.rating?.let { RatingResponse(value = it) },
+                viewCount = view.viewCount,
             )
 
         /** 詳細用。[from] に閲覧数を添える（#256）。 */

@@ -165,9 +165,10 @@ class SpotControllerTest {
             imageUrl = "https://example.com/kobe-port-tower.webp",
             rating = 4.5,
             address = "神戸市中央区波止場町5-5",
+            viewCount = 12,
         )
 
-    private val noRating = portTower.copy(id = "no-rating", rating = null)
+    private val noRating = portTower.copy(id = "no-rating", rating = null, viewCount = 0)
 
     private val updatedSpot =
         SpotWithLocalizations(
@@ -196,8 +197,9 @@ class SpotControllerTest {
             .andExpect(jsonPath("$[0].address").value("神戸市中央区波止場町5-5"))
             .andExpect(jsonPath("$[0].rating.value").value(4.5))
             .andExpect(jsonPath("$[1].rating").doesNotExist())
-            // 閲覧数は詳細だけで返す（#256）
-            .andExpect(jsonPath("$[0].viewCount").doesNotExist())
+            // 閲覧数は一覧でも返す（#263）。閲覧が無ければ 0（キーは省かない）
+            .andExpect(jsonPath("$[0].viewCount").value(12))
+            .andExpect(jsonPath("$[1].viewCount").value(0))
     }
 
     @Test

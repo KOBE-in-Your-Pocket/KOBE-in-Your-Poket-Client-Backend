@@ -24,6 +24,7 @@ class GetSpotServiceTest {
             imageUrl = "https://example.com/x.webp",
             rating = 4.5,
             address = "神戸市中央区波止場町5-5",
+            viewCount = 0,
         )
 
     private val spotQuery = mockk<SpotQuery>()

@@ -4,6 +4,8 @@ import com.jayway.jsonpath.JsonPath
 import com.kobeinyourpocket.backend.domain.user.vo.Role
 import com.kobeinyourpocket.backend.infrastructure.ratelimit.ClientIps.fromUniqueIp
 import com.kobeinyourpocket.backend.infrastructure.security.withRole
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.hasSize
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -145,7 +147,7 @@ class SpotApiIntegrationTest {
             .andExpect(jsonPath("$.media.imageUrl").value("https://example.com/kobe-port-tower.webp"))
             // feature ① では rating は常に null（NON_NULL でキー自体が出ない）
             .andExpect(jsonPath("$.rating").doesNotExist())
-            // 閲覧数は詳細だけで返す（#256）
+            // 閲覧数は一覧・詳細だけで返す（#256 / #263）。登録では出さない
             .andExpect(jsonPath("$.viewCount").doesNotExist())
     }
 
@@ -163,7 +165,7 @@ class SpotApiIntegrationTest {
             .andExpect(jsonPath("$[0].coordinates.latitude").value(34.6826))
             .andExpect(jsonPath("$[0].media.imageUrl").value("https://example.com/kobe-port-tower.webp"))
             .andExpect(jsonPath("$[0].rating").doesNotExist())
-            .andExpect(jsonPath("$[0].viewCount").doesNotExist())
+            .andExpect(jsonPath("$[0].viewCount").value(0))
     }
 
     @Test
@@ -257,6 +259,38 @@ class SpotApiIntegrationTest {
             .perform(get("/api/v1/tourism/spots/$spotId?lang=ja"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.viewCount").value(2))
+    }
+
+    private fun recordView(spotId: String) =
+        mockMvc.perform(post("/api/v1/tourism/spots/$spotId/views").with(fromUniqueIp())).andExpect(status().isNoContent)
+
+    @Test
+    fun `GET 一覧は未認証でも全スポットに閲覧数を載せ、閲覧が無いスポットは 0`() {
+        val viewedId = registerPortTowerAndGetId()
+        val notViewedId = registerPortTowerAndGetId()
+        repeat(2) { recordView(viewedId) }
+
+        mockMvc
+            .perform(get("/api/v1/tourism/spots?lang=ja"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$", hasSize<Any>(2)))
+            // キーが無い要素は $[*].viewCount に出てこないので、件数で「全スポットに載っている」を確かめる
+            .andExpect(jsonPath("$[*].viewCount", hasSize<Any>(2)))
+            .andExpect(jsonPath("$[?(@.id == '$viewedId')].viewCount", contains(2)))
+            .andExpect(jsonPath("$[?(@.id == '$notViewedId')].viewCount", contains(0)))
+    }
+
+    @Test
+    fun `GET 一覧の閲覧数は同じスポットの GET id の閲覧数と同じ`() {
+        val spotId = registerPortTowerAndGetId()
+        repeat(3) { recordView(spotId) }
+
+        mockMvc
+            .perform(get("/api/v1/tourism/spots/$spotId?lang=en"))
+            .andExpect(jsonPath("$.viewCount").value(3))
+        mockMvc
+            .perform(get("/api/v1/tourism/spots?lang=en"))
+            .andExpect(jsonPath("$[?(@.id == '$spotId')].viewCount", contains(3)))
     }
 
     @Test

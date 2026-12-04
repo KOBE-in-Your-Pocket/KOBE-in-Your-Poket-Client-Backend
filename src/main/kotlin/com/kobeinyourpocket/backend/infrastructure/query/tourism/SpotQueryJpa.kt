@@ -10,6 +10,9 @@ import org.springframework.stereotype.Repository
 
 /**
  * [SpotQuery] の JPA 実装。要求言語 + フォールバック（既定 en / [Language.DEFAULT]）を SQL で解決し projection を返す。
+ *
+ * 閲覧数（#263）はスポットごとの相関サブクエリで数える。`spot_views` の `(spot_id, viewed_at)` インデックス（V26）が効き、
+ * SQL は一覧でも 1 本なので N+1 にはならない。行が増えて重くなったら日別の集計テーブルを作る（V26 のコメント）。
  */
 @Repository
 class SpotQueryJpa(
@@ -54,6 +57,8 @@ class SpotQueryJpa(
             imageUrl = row[8] as String,
             rating = (row[9] as Number?)?.toDouble(),
             address = row[10] as String,
+            // COUNT の型は JDBC ドライバで変わる（PostgreSQL は Long、H2 は Long / BigInteger など）ため、Number で受ける
+            viewCount = (row[11] as Number).toLong(),
         )
 
     private companion object {
@@ -70,7 +75,8 @@ class SpotQueryJpa(
                 COALESCE(l_req.category_label, l_fallback.category_label) AS category_label,
                 s.image_url,
                 (SELECT AVG(r.rating) FROM review r WHERE r.spot_id = s.id) AS rating_value,
-                COALESCE(l_req.address, l_fallback.address) AS address
+                COALESCE(l_req.address, l_fallback.address) AS address,
+                (SELECT COUNT(*) FROM spot_views v WHERE v.spot_id = s.id) AS view_count
             FROM spot s
             LEFT JOIN spot_localization l_req
                 ON s.id = l_req.spot_id AND l_req.language = :language

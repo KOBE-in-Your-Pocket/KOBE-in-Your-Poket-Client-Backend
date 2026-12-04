@@ -218,5 +218,6 @@ class LanguageResolutionContractTest {
             imageUrl = "https://example.com/kobe-port-tower.webp",
             rating = null,
             address = "5-5 Hatobacho, Chuo-ku, Kobe",
+            viewCount = 0,
         )
 }

@@ -17,4 +17,6 @@ data class SpotView(
     val imageUrl: String,
     val rating: Double?,
     val address: String,
+    /** 全期間の閲覧数（#263）。閲覧がまだ無いスポットは 0。 */
+    val viewCount: Long,
 )
