@@ -1,7 +1,6 @@
 package com.kobeinyourpocket.backend.infrastructure.rest.tourism
 
 import com.fasterxml.jackson.annotation.JsonInclude
-import com.kobeinyourpocket.backend.application.tourism.query.SpotDetailView
 import com.kobeinyourpocket.backend.application.tourism.query.SpotView
 import com.kobeinyourpocket.backend.domain.common.localization.Language
 import com.kobeinyourpocket.backend.domain.tourism.spot.model.SpotWithLocalizations
@@ -9,8 +8,8 @@ import com.kobeinyourpocket.backend.domain.tourism.spot.model.SpotWithLocalizati
 /**
  * `GET /api/v1/tourism/spots` および `POST /api/v1/tourism/spots` のレスポンス（モックの `Spot` 形 / §8）。
  *
- * [viewCount] は詳細（`GET /api/v1/tourism/spots/{id}`）だけで返す（#256）。一覧・登録・更新では null で、
- * [JsonInclude.Include.NON_NULL] によりキーごと出ない。
+ * [viewCount] は一覧・詳細（`GET /api/v1/tourism/spots` / `{id}`）で返す（#256 / #263）。登録・更新では null で、
+ * [JsonInclude.Include.NON_NULL] によりキーごと出ない（domain 集約から作るため閲覧数を持たない）。
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class SpotResponse(
@@ -44,6 +43,7 @@ data class SpotResponse(
     )
 
     companion object {
+        /** 一覧・詳細用。閲覧数も載せる（#256 / #263）。 */
         fun from(view: SpotView): SpotResponse =
             SpotResponse(
                 id = view.id,
@@ -56,10 +56,8 @@ data class SpotResponse(
                 category = CategoryResponse(label = view.categoryLabel),
                 media = MediaResponse(imageUrl = view.imageUrl),
                 rating = view.rating?.let { RatingResponse(value = it) },
+                viewCount = view.viewCount,
             )
-
-        /** 詳細用。[from] に閲覧数を添える（#256）。 */
-        fun fromDetail(detail: SpotDetailView): SpotResponse = from(detail.spot).copy(viewCount = detail.viewCount)
 
         /** POST 201 用。要求言語未指定時は en（[Language.DEFAULT]）で解決した Spot 形を返す。 */
         fun fromRegistered(

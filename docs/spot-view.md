@@ -45,16 +45,25 @@ Client は観光スポットのカードから詳細画面に遷移したとき�
 | `SPOT_VIEW_IP_MAX_REQUESTS` | `60` | 同じ IP からの呼び出しの上限回数 |
 | `SPOT_VIEW_IP_WINDOW` | `1m` | 上の回数を数える時間（超えたらこの時間 429） |
 
-### スポット詳細で閲覧数を返す `GET /api/v1/tourism/spots/{id}`（#256）
+### スポット一覧・詳細で閲覧数を返す `GET /api/v1/tourism/spots` / `GET /api/v1/tourism/spots/{id}`（#256 / #263）
 
-既存のスポット詳細のレスポンスに `viewCount` を足した。未ログインでも取れる（公開）。Client は詳細画面に「閲覧数 ○回」を出す（KOBE-in-Your-Pocket/KOBE-in-Your-Poket-Client#836）。
+既存のスポット一覧・詳細のレスポンスの各スポットに `viewCount` を足した。未ログインでも取れる（公開）。
+
+- 一覧: Client は観光一覧を人気順（ランキング）に並べ替え、カードに閲覧数を出す（KOBE-in-Your-Pocket/KOBE-in-Your-Poket-Client#842）
+- 詳細: Client は詳細画面に「閲覧数 ○回」を出す（KOBE-in-Your-Pocket/KOBE-in-Your-Poket-Client#836）
 
 ```json
-{ "id": "kobe-port-tower", "name": "神戸ポートタワー", "...": "...", "viewCount": 12 }
+[
+  { "id": "arima-onsen", "name": "有馬温泉", "...": "...", "viewCount": 0 },
+  { "id": "kobe-port-tower", "name": "神戸ポートタワー", "...": "...", "viewCount": 12 }
+]
 ```
 
-- 全期間の合計。閲覧がまだ無いスポットは `0`
-- 一覧（`GET /api/v1/tourism/spots`）・登録・更新のレスポンスには載せない（キーごと出ない）。一覧で使う場面が無く、スポットごとに COUNT が要るため
+- 全期間の合計。閲覧がまだ無いスポットは `0`（キーは省かない）
+- 一覧と詳細は同じクエリで数えるので、同じスポットなら同じ値になる。数はスポットごとの `COUNT`（相関サブクエリ）で、`spot_views` の `(spot_id, viewed_at)` インデックスが効く
+- 一覧の並び順は今までどおり（`id` 順）。閲覧数での並べ替えは Client が行う
+- 閲覧数は言語によらない（`?lang=` を変えても同じ値）
+- 登録・更新のレスポンスには載せない（キーごと出ない）。登録・更新は書き込みのモデルから返すため閲覧数を持たない
 - 詳細画面を開く前に閲覧を記録するので、記録が先に届けば自分の 1 回も含んだ数になる。記録は結果を待たないため、含まれないこともある
 
 ### スポット別の閲覧数 `GET /api/v1/stats/spot-views`（#241）
@@ -85,5 +94,5 @@ Client は観光スポットのカードから詳細画面に遷移したとき�
 閲覧 1 回 = `spot_views` の 1 行（`id` / `spot_id` / `viewed_at`）。
 
 - 合計の 1 行を更新するのではなく行を足すだけなので、同時に記録されても数がずれない
-- 閲覧数は `COUNT` で出す（`SpotViewCountQuery`）。今は合計（全期間）だけ。`viewed_at` があるので日別・期間別もあとから出せる
+- 閲覧数は `COUNT` で出す（一覧・詳細は `SpotQuery`、運営向けは `SpotViewCountQuery`）。今は合計（全期間）だけ。`viewed_at` があるので日別・期間別もあとから出せる
 - スポットが削除されると、閲覧の記録も一緒に消える（`ON DELETE CASCADE`）
