@@ -50,7 +50,8 @@ class SignInWithAppleService(
         authorizationCode: String,
     ) {
         if (!appleTokenGateway.isConfigured) {
-            logger.debug("Apple の秘密鍵が未設定のため refresh token を保存しない: userId={}", userId)
+            // debug だと本番で気づけず、退会時に連携が解除されないまま運用していた（#265）。
+            logger.warn("Apple の秘密鍵が未設定のため refresh token を保存しない（退会時に連携を解除できない）: userId={}", userId)
             return
         }
         try {
