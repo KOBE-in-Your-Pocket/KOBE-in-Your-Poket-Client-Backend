@@ -24,6 +24,10 @@ USE_SECRETS_MANAGER=false bash /opt/kobe-backend/deploy.sh
 
 入れるキー（`SUPABASE_*` / DB URL など）は [`../supabase-env.md`](../supabase-env.md) と [`Supabase接続メモ.md`](./Supabase接続メモ.md) を参照。  
 天気の取得に使う `YAHOO_CLIENT_ID` は [`../weather.md`](../weather.md) を参照。
+Sign in with Apple の退会時の連携解除に使う `APPLE_TEAM_ID` / `APPLE_KEY_ID` / `APPLE_PRIVATE_KEY` は
+[`../supabase-auth-proxy.md`](../supabase-auth-proxy.md) の「退会時のトークン失効」を参照。
+**未設定でも起動はする**が、退会しても Apple の連携が解除されない（App Store 審査の要件を満たさない）。
+本番では #213 の導入から 2026-12-08 まで、これが未設定のまま動いていた（#265）。未設定なら起動時に warn が出る。
 
 ### bootstrap で app.env を配置する
 
