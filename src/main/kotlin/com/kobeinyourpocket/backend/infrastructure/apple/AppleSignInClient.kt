@@ -10,6 +10,8 @@ import com.nimbusds.jose.JWSHeader
 import com.nimbusds.jose.crypto.ECDSASigner
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
+import jakarta.annotation.PostConstruct
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.http.client.SimpleClientHttpRequestFactory
@@ -46,10 +48,27 @@ class AppleSignInClient internal constructor(
     @Autowired
     constructor(props: AppleSignInProperties) : this(props, defaultRestClient(), Clock.systemUTC())
 
+    private val logger = LoggerFactory.getLogger(javaClass)
+
     private val privateKey: ECPrivateKey by lazy { parsePrivateKey(props.privateKey) }
 
     override val isConfigured: Boolean
         get() = listOf(props.clientId, props.teamId, props.keyId, props.privateKey).all { it.isNotBlank() }
+
+    /**
+     * 未設定のまま動いていることに気づけるよう、起動時に warn を出す（#265）。
+     * 未設定だとサインイン時に refresh token を保存せず、退会しても Apple の連携が解除されない。
+     */
+    @PostConstruct
+    fun warnIfNotConfigured() {
+        if (!isConfigured) {
+            logger.warn(
+                "Sign in with Apple の鍵（APPLE_TEAM_ID / APPLE_KEY_ID / APPLE_PRIVATE_KEY）が未設定です。" +
+                    "退会しても Apple の連携が解除されません: {}",
+                props,
+            )
+        }
+    }
 
     override fun exchangeAuthorizationCode(authorizationCode: String): AppleTokenGrant {
         val response =

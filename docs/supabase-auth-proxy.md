@@ -142,6 +142,11 @@ Google / Apple / Facebook はいずれも id_token グラント中継で対応�
     Apple Developer → Keys で「Sign in with Apple」を有効にし、Primary App ID を
     `com.kobeinyourpocket.client` にした Key を作る。`.p8` の中身は改行を `\n` と書いた 1 行にして
     `app.env` / Secrets Manager に置く（リポジトリには入れない）。未設定なら保存も失効もしない
+    （起動時と、`authorizationCode` を受け取ったサインインのたびに warn を出す。#265）
+  - `.p8` は Apple Developer から 1 回しかダウンロードできない。チームの安全な保管場所に置く。
+    失くした場合は新しい Key を作り直し、3 つの環境変数を差し替える
+  - 設定できているかは、実機で「サインイン → 退会」のあと、iPhone の「パスワード」アプリから
+    このアプリの「Apple でサインイン」が消えることで確かめる
   - refresh token は平文で保存する。この token だけでは Apple の API を呼べず（`.p8` で署名した
     client secret が要る）、Apple はこの token で取得できる利用者データも提供しないため
 - 動作確認: 実機の Apple サインインで得た `identityToken` と raw nonce を使う。
